@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cafeteria</title>
+</head>
+<body>
+  <div class="container">
+    <h1>Cafeteria</h1>
+    <div class="compra">
+      <h3>Anote seus pedidos:</h3>
+      <input type="text" id="produto" placeholder="Nome do produto" />
+      <input type="number" id="valor" placeholder="Preço" step="0.01" min="0" />
+
+      <button id="adicionar">Adicionar</button>
+    </div>
+
+    <h1>Carrinho</h1>
+    <table border="1" id="tabelaPedidos" style="margin-top: 20px; width: 100%;">
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Preço</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td id="totalPreco">0,00</td>
+        </tr>
+      </tfoot>
+    </table>
+    <button id="confirmarPedido">Confirmar Pedido</button>
+  </div>
+
+<script>
+  const produtos = [];
+  const tabelaBody = document.querySelector("#tabelaPedidos tbody");
+  const totalPrecoEl = document.getElementById("totalPreco");
+
+  document.getElementById("adicionar").addEventListener("click", () => {
+    const produtoInput = document.getElementById("produto");
+    const valorInput = document.getElementById("valor");
+
+    const produto = produtoInput.value.trim();
+    const valor = parseFloat(valorInput.value);
+
+    if (!produto) {
+      alert("Por favor, informe o nome do produto.");
+      return;
+    }
+    if (isNaN(valor) || valor <= 0) {
+      alert("Informe um valor válido.");
+      return;
+    }
+
+    produtos.push({ produto, valor });
+    atualizarTabela();
+
+    produtoInput.value = "";
+    valorInput.value = "";
+  });
+
+  function atualizarTabela() {
+    tabelaBody.innerHTML = "";
+
+    produtos.forEach(({ produto, valor }) => {
+      const tr = document.createElement("tr");
+
+      const tdProduto = document.createElement("td");
+      tdProduto.textContent = produto;
+
+      const tdValor = document.createElement("td");
+      tdValor.textContent = valor.toFixed(2);
+
+      tr.appendChild(tdProduto);
+      tr.appendChild(tdValor);
+      tabelaBody.appendChild(tr);
+    });
+
+    const total = produtos.reduce((acc, item) => acc + item.valor, 0);
+    totalPrecoEl.textContent = total.toFixed(2);
+  }
+
+  // 👉 Botão "Confirmar Pedido"
+  document.getElementById("confirmarPedido").addEventListener("click", async () => {
+    if (produtos.length === 0) {
+      alert("Adicione produtos antes de confirmar o pedido!");
+      return;
+    }
+
+    const total = produtos.reduce((acc, item) => acc + item.valor, 0);
+
+    const dadosParaEnviar = {
+      pedidos: produtos,
+      total: total.toFixed(2)
+    };
+
+    try {
+      const response = await fetch("/salvar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dadosParaEnviar)
+      });
+
+      if (response.ok) {
+        alert("Pedido confirmado e salvo com sucesso!");
+        produtos.length = 0;
+        atualizarTabela();
+      } else {
+        const erro = await response.text();
+        alert("Erro ao salvar pedido: " + erro);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Erro de conexão com o servidor.");
+    }
+  });
+</script>
+</body>
+</html>
